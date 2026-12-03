@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101116">
+<title>SHIFT｜シフト管理</title>
+<style>
+:root{--bg:#101116;--panel:#191b23;--panel2:#222530;--line:#303442;--text:#f4f5f8;--muted:#9ba1b2;--accent:#8875ff;--green:#36c995;--red:#ff7185}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:24px 16px 60px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
+.logo{font-size:25px;font-weight:900;letter-spacing:3px}.tag{font-size:11px;color:#c7c0ff;border:1px solid #51468d;padding:6px 9px;border-radius:20px}
+h1{font-size:25px;margin:10px 0 6px}h2{font-size:17px;margin:0 0 14px}.muted{color:var(--muted);font-size:13px;line-height:1.6}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0}
+input,select{width:100%;background:#11131a;border:1px solid var(--line);border-radius:11px;padding:13px;color:var(--text);font-size:15px;margin:7px 0 13px}
+button{border:0;border-radius:12px;background:var(--accent);color:white;padding:13px 16px;font-weight:700;font-size:14px;cursor:pointer}
+button.secondary{background:var(--panel2);border:1px solid var(--line)}button.danger{background:#532631}
+button:disabled{opacity:.45;cursor:not-allowed}.wide{width:100%}.row{display:flex;gap:9px;align-items:center}.row>*{flex:1}
+.hidden{display:none!important}.tabs{display:flex;gap:8px;margin:16px 0}.tabs button{flex:1}
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.dow,.day{padding:8px 0;text-align:center;font-size:12px}.dow{color:var(--muted)}
+.day{min-height:52px;border-radius:10px;background:var(--panel2);border:1px solid transparent;color:var(--text);cursor:pointer}
+.day small{display:block;font-size:9px;margin-top:4px;color:var(--muted)}.day.available{background:#123b31;border-color:#247a61}.day.off{background:#45212a;border-color:#873d4b}
+.day.scheduled{outline:2px solid var(--accent)}.legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:11px;margin:12px 0}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:var(--green)}.dot.red{background:var(--red)}.dot.purple{background:var(--accent)}
+.member{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.notice{padding:12px;border-radius:12px;background:#27243d;color:#d8d1ff;font-size:12px;line-height:1.6}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:1;min-width:120px}
+small.footer{display:block;text-align:center;color:#707687;margin-top:28px}
+</style>
+</head>
+<body><main>
+<header class="top"><div class="logo">SHIFT<span style="color:var(--accent)">.</span></div><span class="tag">SCHEDULE MANAGEMENT</span></header>
+
+<section id="home">
+  <p class="muted">希望を集めて、勤務表をかんたん作成。</p>
+  <h1>シフト管理を、もっとスマートに。</h1>
+  <div class="notice">これは画面確認用の初期版です。複数人でデータを共有するには、Firebaseの設定と公開作業が必要です。</div>
+  <div class="card">
+    <h2>グループを作成する</h2>
+    <label class="muted">グループ名</label><input id="newGroup" placeholder="例：カフェ〇〇 12月シフト">
+    <button class="wide" id="createGroup">グループを作成</button>
+  </div>
+  <div class="card">
+    <h2>招待URLから参加する</h2>
+    <p class="muted">管理者から送られた招待リンクを開くと、ここから参加できます。</p>
+    <label class="muted">招待コード</label><input id="joinCode" placeholder="招待コード">
+    <button class="wide secondary" id="joinGroup">グループに参加</button>
+  </div>
+</section>
+
+<section id="profile" class="hidden">
+  <p class="muted">GROUP JOIN</p><h1>参加登録</h1>
+  <div class="card"><p class="muted">名前を登録すると、希望シフトのカレンダーが使えるようになります。</p>
+  <label class="muted">あなたの名前</label><input id="personName" placeholder="例：たろう" maxlength="24">
+  <button class="wide" id="saveName">名前を登録して進む</button></div>
+</section>
+
+<section id="app" class="hidden">
+  <div class="row"><div><p class="muted" id="groupLabel">GROUP</p><h1 id="welcome">こんにちは</h1></div><button class="secondary" id="copyInvite">招待URLをコピー</button></div>
+  <div class="tabs"><button id="tabRequest">希望シフト</button><button class="secondary" id="tabAdmin">管理者画面</button></div>
+  <section id="requestPanel">
+    <div class="card">
+      <div class="row"><button class="secondary" id="prevMonth">‹</button><h2 id="monthTitle" style="text-align:center;margin:0"></h2><button class="secondary" id="nextMonth">›</button></div>
+      <p class="muted">日付を押して「出勤できる」「休みたい」を選んでね。</p>
+      <div class="calendar" id="calendar"></div>
+      <div class="legend"><span><i class="dot"></i>出勤できる</span><span><i class="dot red"></i>休みたい</span><span><i class="dot purple"></i>未入力</span></div>
+      <div class="actions"><button class="secondary" id="markAvailable">出勤できる</button><button class="danger" id="markOff">休みたい</button><button class="secondary" id="clearDay">解除</button></div>
+      <p class="muted" id="selectedLabel">日付を選択してください。</p>
+      <button class="wide" id="submit">希望シフトを提出</button>
+    </div>
+  </section>
+  <section id="adminPanel" class="hidden">
+    <div class="card"><h2>提出状況</h2><div id="members"></div></div>
+    <div class="card"><h2>勤務表の調整</h2><p class="muted">日付を選び、出勤するスタッフを登録します（初期デモではこの端末内だけに保存）。</p>
+    <label class="muted">日付</label><input type="date" id="scheduleDate">
+    <label class="muted">スタッフ名（カンマ区切り）</label><input id="scheduleNames" placeholder="たろう, はなこ">
+    <button class="wide" id="saveSchedule">勤務表に登録</button></div>
+    <div class="card"><h2>公開する勤務表</h2><div id="published"></div></div>
+  </section>
+</section>
+<small class="footer">SHIFT · Schedule Management</small>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let group=null, person=null, selected=null, month=new Date(), wishes={}, schedules={};
+function show(id){['home','profile','app'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}
+function key(y,m,d){return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`}
+function renderCalendar(){
+ const y=month.getFullYear(),m=month.getMonth(),first=new Date(y,m,1).getDay(),offset=(first+6)%7,last=new Date(y,m+1,0).getDate();
+ $('monthTitle').textContent=`${y}年 ${m+1}月`;const cal=$('calendar');cal.innerHTML='';
+ ['月','火','水','木','金','土','日'].forEach(t=>{let e=document.createElement('div');e.className='dow';e.textContent=t;cal.append(e)});
+ for(let i=0;i<offset;i++){let e=document.createElement('div');cal.append(e)}
+ for(let d=1;d<=last;d++){let k=key(y,m,d),v=wishes[k];let b=document.createElement('button');b.className='day '+(v==='available'?'available':v==='off'?'off':'')+(selected===k?' scheduled':'');b.innerHTML=`${d}<small>${v==='available'?'出勤可':v==='off'?'休み希望':'未入力'}</small>`;b.onclick=()=>{selected=k;$('selectedLabel').textContent=`選択中：${m+1}月${d}日`;renderCalendar()};cal.append(b)}
+}
+function renderMembers(){$('members').innerHTML=`<div class="member"><span>${person||'あなた'}</span><span>希望入力中</span></div><p class="muted">他のスタッフの提出状況は、共有データベース接続後に表示されます。</p>`}
+function renderPublished(){let entries=Object.entries(schedules).sort();$('published').innerHTML=entries.length?entries.map(([d,n])=>`<div class="member"><span>${d}</span><strong>${n}</strong></div>`).join(''):'<p class="muted">まだ勤務表はありません。</p>'}
+$('createGroup').onclick=()=>{let n=$('newGroup').value.trim();if(!n)return alert('グループ名を入力してね');group={name:n,code:Math.random().toString(36).slice(2,9).toUpperCase(),manager:true};$('groupLabel').textContent=n+' · 管理者';show('profile')};
+$('joinGroup').onclick=()=>{let c=$('joinCode').value.trim();if(!c)return alert('招待コードを入力してね');group={name:'参加グループ',code:c,manager:false};$('groupLabel').textContent='参加グループ';show('profile')};
+$('saveName').onclick=()=>{person=$('personName').value.trim();if(!person)return alert('名前を入力してね');$('welcome').textContent=`こんにちは、${person}さん`;show('app');renderCalendar();renderMembers();renderPublished()};
+$('prevMonth').onclick=()=>{month.setMonth(month.getMonth()-1);renderCalendar()};$('nextMonth').onclick=()=>{month.setMonth(month.getMonth()+1);renderCalendar()};
+function setWish(v){if(!selected)return alert('先に日付を選んでね');if(v)wishes[selected]=v;else delete wishes[selected];renderCalendar()}
+$('markAvailable').onclick=()=>setWish('available');$('markOff').onclick=()=>setWish('off');$('clearDay').onclick=()=>setWish(null);
+$('submit').onclick=()=>alert('このデモでは端末内に表示しています。みんなで共有するにはFirebase接続が必要です。');
+$('tabRequest').onclick=()=>{$('requestPanel').classList.remove('hidden');$('adminPanel').classList.add('hidden')};
+$('tabAdmin').onclick=()=>{if(!group?.manager)return alert('管理者だけが開ける画面です');$('requestPanel').classList.add('hidden');$('adminPanel').classList.remove('hidden');renderMembers();renderPublished()};
+$('copyInvite').onclick=async()=>{let url=location.href.split('?')[0]+'?join='+group.code;try{await navigator.clipboard.writeText(url);alert('招待URLをコピーしました（デモ用）');}catch(e){prompt('招待URL',url)}};
+$('saveSchedule').onclick=()=>{let d=$('scheduleDate').value,n=$('scheduleNames').value.trim();if(!d||!n)return alert('日付とスタッフ名を入力してね');schedules[d]=n;renderPublished()};
+const params=new URLSearchParams(location.search);if(params.has('join')){$('joinCode').value=params.get('join')}
+</script>
+</body></html>

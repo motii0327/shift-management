@@ -1,0 +1,37 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isMember(groupId) {
+      return signedIn() &&
+        exists(/databases/$(database)/documents/groups/$(groupId)/members/$(request.auth.uid));
+    }
+    function isManager(groupId) {
+      return isMember(groupId) &&
+        get(/databases/$(database)/documents/groups/$(groupId)/members/$(request.auth.uid)).data.role == "manager";
+    }
+
+    match /groups/{groupId} {
+      // 招待コード照合のため、ログイン済みユーザーはグループ情報を読めます。
+      // グループ文書には招待コード以外の個人情報を保存しないでください。
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.managerUid == request.auth.uid;
+      allow update, delete: if isManager(groupId);
+
+      match /members/{userId} {
+        allow read: if isMember(groupId);
+        allow create: if signedIn() && userId == request.auth.uid;
+        allow update, delete: if isManager(groupId) || (signedIn() && userId == request.auth.uid);
+      }
+      match /wishes/{userId} {
+        allow read: if isMember(groupId);
+        allow create, update: if signedIn() && userId == request.auth.uid && isMember(groupId);
+        allow delete: if isManager(groupId) || (signedIn() && userId == request.auth.uid);
+      }
+      match /schedule/{dateId} {
+        allow read: if isMember(groupId);
+        allow create, update, delete: if isManager(groupId);
+      }
+    }
+  }
+}
